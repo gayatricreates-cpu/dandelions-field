@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seedfield</title>
+<meta name="claude:search" content="A retro terminal-style content tracker drawn as a glowing dandelion field on a dark screen. Each original piece is a dandelion; sharing it to more platforms blows its seeds into sprouts, showing the multiplier effect of distribution, and pieces left on one platform wilt. It is gamified with XP, levels, badges and a weekly quest, and visitors can blow a wish on a flower.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d1f10;--panel:#122816;--line:#2c4b2b;--mint:#ffc914;--dim:#a9b98f;--ink:#efedd6;--hi:#fffdf3;--amber:#fff3b0;--pink:#ffa36b;--leaf:#5fae45}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(1200px 600px at 50% -10%,#2a3d14,transparent);color:var(--ink);font:15px/1.65 "IBM Plex Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px);z-index:20}
+.wrap{max-width:1040px;margin:0 auto;padding:20px clamp(12px,2.5vw,20px) 40px;display:grid;gap:18px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 0 30px rgba(255,201,20,.05) inset}
+.ttl{padding:8px 14px;border-bottom:1px solid var(--line);font-weight:700;color:var(--hi);letter-spacing:.06em;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(#183519,#122816)}
+.ttl::before{content:"";display:inline-block;width:16px;height:16px;margin-inline-end:8px;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27%3E%3Cg stroke=%27%23fffdf3%27 stroke-width=%271%27%3E%3Cpath d=%27M10 7V1M10 7l4-4M10 7l5 1M10 7l4 4M10 7l-4-4M10 7l-5 1M10 7l-4 4M10 7v6%27/%3E%3C/g%3E%3Cpath d=%27M10 13v7%27 stroke=%27%235fae45%27 stroke-width=%271.5%27/%3E%3Ccircle cx=%2710%27 cy=%277%27 r=%272%27 fill=%27%23ffc914%27/%3E%3C/svg%3E") center/contain no-repeat}
+.ttl{justify-content:flex-start}.ttl span{margin-inline-start:auto}
+.ttl span{color:var(--dim);font-weight:400;letter-spacing:0}
+.bd{padding:12px 14px}
+p{margin:0 0 8px}
+strong{color:var(--hi)}
+.mute{color:var(--dim);font-size:13px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:40px;border-radius:6px;border:1px solid var(--mint);background:transparent;color:var(--mint);padding:0 14px;font-weight:600;font-size:14px}
+button:hover{background:rgba(127,224,184,.08)}
+button:focus-visible,input:focus-visible,select:focus-visible,.fl:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<style>
+#seeds{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#seeds i{position:absolute;bottom:-40px;width:22px;height:30px;opacity:0;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 30%27%3E%3Cg stroke=%27%23fffdf3%27 stroke-width=%27.8%27 opacity=%27.9%27%3E%3Cpath d=%27M11 9V29M11 9L3 3M11 9L19 3M11 9L1 9M11 9L21 9M11 9L5 1M11 9L17 1M11 9V0%27/%3E%3C/g%3E%3Ccircle cx=%2711%27 cy=%2729%27 r=%271.6%27 fill=%27%23c9b27a%27/%3E%3C/svg%3E") center/contain no-repeat;animation:float linear infinite}
+@keyframes float{0%{transform:translate(0,0) rotate(-10deg);opacity:0}10%{opacity:.75}90%{opacity:.6}100%{transform:translate(var(--dx),-115vh) rotate(25deg);opacity:0}}
+.wrap{position:relative;z-index:2}
+</style>
+<div id="seeds" aria-hidden="true"></div>
+<div class="wrap">
+
+<style>
+.bar1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;flex-wrap:wrap}
+h1{margin:0;font-size:15px;letter-spacing:.08em;color:var(--hi)}
+h1 span{color:var(--dim);font-weight:400}
+#status{font-size:12px;letter-spacing:.12em;color:var(--mint);text-transform:uppercase}
+#status::before{content:"● "}
+.tag{margin:0}
+</style>
+<header class="pn bar1">
+  <h1>SEEDFIELD.EXE <span>v1.0</span></h1>
+  <div style="display:flex;gap:14px;align-items:center"><div id="status">connecting</div><button id="plantBtn">+ plant</button></div>
+</header>
+<p class="tag"><strong>content distribution garden.</strong> <span class="mute" style="font-size:15px">make one thing, blow it everywhere. a piece left on one platform wilts.</span></p>
+
+<style>
+.fieldpn{position:relative;overflow:hidden}
+#field{display:block;width:100%;height:440px}
+.fl,.vf{cursor:pointer}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.drift{animation:drift 9s linear infinite;opacity:0}
+@keyframes drift{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(170px,-160px);opacity:0}}
+.hud{position:absolute;left:12px;top:10px;font-size:12px;line-height:1.7;color:var(--dim);pointer-events:none}
+.hud b{color:var(--mint);font-weight:600}
+.lvl{position:absolute;right:12px;top:10px;width:min(240px,46%);font-size:12px;color:var(--dim);text-align:end;pointer-events:none}
+.lvl b{display:block;color:var(--amber);font-size:14px;letter-spacing:.06em}
+.xpbar{height:8px;border:1px solid var(--line);border-radius:4px;margin-top:4px;overflow:hidden;background:#030605}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#ffc914,#fffdf3);box-shadow:0 0 10px #ffc914}
+#sampleNote{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:rgba(13,31,16,.8);padding:2px 10px;border-radius:4px;font-size:12px;color:var(--amber);display:none}
+.empty{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px}
+.empty div{max-width:380px}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+</style>
+<main class="pn fieldpn" aria-label="The field">
+  <svg id="field" role="img" aria-label="Dandelion field showing your content pieces"></svg>
+  <div class="hud">made 30d <b id="sProd">–</b><br>posts 30d <b id="sDist">–</b><br>avg multi <b id="sMult">–</b><br>streak <b id="sStreak">–</b></div>
+  <div class="lvl"><b id="lvName">LV1 · SEEDLING</b><span id="lvXp">0 xp</span><div class="xpbar"><i id="lvBar" style="width:0%"></i></div></div>
+  <div id="sampleNote">&gt; sample pieces loaded. not saved.</div>
+  <div class="empty" id="empty"><div>
+    <p><strong>&gt; field is empty_</strong></p>
+    <p class="mute">the first dandelion hasn't sprouted yet. want to see what a full field looks like?</p>
+    <div class="row"><button id="sampleOn">load sample field</button><button id="emptyPlant">plant a piece</button></div>
+  </div></div>
+</main>
+
+<section class="pn"><div class="bd">
+  <p>each dandelion is one original piece. it blooms yellow, turns to a seed puff after 3 days, and every platform you share it to blows seeds into a new sprout.</p>
+  <p>leave it on one platform for 14 days and it wilts. visitors can tap a flower to blow its seeds, but <strong>only spreading a piece saves it.</strong></p>
+  <p>the little coloured centre of each sprout shows its platform: <b style="color:#ff7fb0">instagram</b> · <b style="color:#ff9a5c">substack</b> · <b style="color:#6cb6ff">linkedin</b> · <b style="color:#ff6b6b">youtube</b>. tap any flower for details.</p>
+  <p class="mute" style="margin:0">multiplier per piece: 1 platform ×1 · 2 ×2.2 · 3 ×3.6 · all 4 ×5.2</p>
+</div></section>
+
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}}
+.q{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.q:last-child{border:0}
+.q .ck{color:var(--dim)}.q.done .ck,.q.done span:nth-child(2){color:var(--mint)}
+.q em{font-style:normal;color:var(--amber);font-size:13px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.bdg{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--dim);opacity:.55}
+.bdg b{display:block;font-size:13px;letter-spacing:.04em}
+.bdg.got{opacity:1;border-color:var(--amber);color:var(--ink);box-shadow:0 0 12px rgba(255,212,94,.12)}
+.bdg.got b{color:var(--amber)}
+#xplog{font-size:13px;max-height:220px;overflow:auto}
+#xplog div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.plus{color:var(--mint)}.minus{color:var(--pink)}
+</style>
+<style>
+.vform{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr) auto;gap:10px;align-items:end}
+@media(max-width:700px){.vform{grid-template-columns:minmax(0,1fr)}}
+.vform input{min-height:44px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#0a1a0d;color:var(--hi);width:100%}
+.vform label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+#vMsg{margin:10px 0 0;color:var(--mint);font-size:13px;min-height:1.3em}
+.blowct{color:var(--amber)}
+</style>
+<section class="pn" id="vplant"><div class="ttl">PLANT_YOUR_SEED.TXT<span class="blowct" id="blowCt"></span></div><div class="bd">
+  <p>you're in the field too. leave your name and a line, and a little flower grows at the front of the meadow for everyone to see. tap any dandelion to blow its seeds.</p>
+  <form class="vform" id="vform">
+    <label>your name<input type="text" id="vname" maxlength="20" required placeholder="aisha"></label>
+    <label>one line<input type="text" id="vline" maxlength="70" placeholder="one thing you're making this week"></label>
+    <button type="submit">&gt; plant my seed</button>
+  </form>
+  <p id="vMsg"></p>
+</div></section>
+<div class="g2">
+  <section class="pn"><div class="ttl">WEEKLY_QUEST.TXT<span id="qWeek"></span></div><div class="bd" id="quest"></div></section>
+  <section class="pn"><div class="ttl">XP.LOG<span>latest first</span></div><div class="bd" id="xplog"></div></section>
+</div>
+<section class="pn"><div class="ttl">BADGES<span id="bCount"></span></div><div class="bd badges" id="badges"></div></section>
+
+<style>
+.nudge{display:grid;gap:6px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.nudge:last-child{border:0}
+.nudge .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.left{color:var(--pink);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:34px;padding:0 10px;font-size:13px;border-color:var(--pc);color:var(--pc);font-weight:600}
+.chip.on{background:var(--pc);color:#1a1205}
+.chip[disabled]{cursor:default}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+input[type=text],select{min-height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#030605;color:var(--hi);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-size:13px;color:var(--dim);margin-bottom:4px}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{display:inline-flex;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:40px;color:var(--ink)}
+.checks input{width:16px;height:16px;accent-color:#ffc914}
+#formMsg{font-size:13px;color:var(--mint);min-height:1.4em;margin:0}
+</style>
+
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:start;color:var(--dim);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px dashed var(--line);vertical-align:middle}
+td.m{color:var(--amber);font-weight:700;white-space:nowrap}
+.stage{color:var(--dim);white-space:nowrap}
+.del{min-height:32px;font-size:12px;border-color:var(--line);color:var(--dim)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
+#wall{display:grid;gap:8px}
+.wish{border-left:2px solid var(--mint);padding:2px 10px}
+.wish p{margin:0;color:var(--hi)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+
+<footer style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="mute" id="mode">syncing…</span><button id="ownerBtn" class="del">gardener login</button></footer>
+</div>
+
+<style>
+#dlg,.dlgw{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;padding:16px;z-index:30}
+#dlg.open,.dlgw.open{display:grid}
+#dlg .pn,.dlgw .pn{width:min(460px,100%)}
+#dlg .row,.dlgw .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);color:var(--amber);padding:8px 14px;border-radius:6px;font-weight:600;display:none;z-index:31;max-width:92vw;box-shadow:0 0 20px rgba(255,212,94,.2)}
+</style>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="pn">
+  <div class="ttl" id="dTitle"></div>
+  <div class="bd">
+    <p class="mute" id="dMeta"></p>
+    <div class="chips" id="dChips" style="margin-bottom:12px"></div>
+    <label>make a wish as you blow (optional)<input type="text" id="wnote" maxlength="140" placeholder="this one made my week"></label>
+    <p class="mute" id="dHint" style="margin:0 0 10px"></p>
+    <div class="row"><button id="wGo">&gt; blow the seeds</button><button id="dClose" style="border-color:var(--line);color:var(--dim)">close</button><button id="dDel" class="del" style="margin-inline-start:auto">remove piece</button></div>
+  </div>
+</div></div>
+<div id="pdlg" class="dlgw" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="pn">
+  <div class="ttl" id="pTitle">PLANT.EXE<span>+10 xp</span></div>
+  <div class="bd"><form id="pform">
+      <label>name of the piece<input type="text" id="ptitle" required maxlength="90" placeholder="why I stopped batching content"></label>
+      <div class="two">
+        <label>kind<select id="pkind"><option>Video</option><option>Essay</option><option>Carousel</option><option>Post</option><option>Thread</option><option>Other</option></select></label>
+        <label>first posted on<select id="phome"></select></label>
+      </div>
+      <fieldset><legend>already shared to</legend><div class="checks" id="pextra"></div></fieldset>
+      <div><button type="submit">&gt; plant it</button></div>
+      <p id="formMsg"></p>
+    </form><div class="row"><button id="pClose" style="border-color:var(--line);color:var(--dim)">close</button></div></div>
+</div></div>
+<div id="ldlg" class="dlgw" role="dialog" aria-modal="true" aria-labelledby="lTitle"><div class="pn">
+  <div class="ttl" id="lTitle">GARDENER_LOGIN.EXE</div>
+  <div class="bd"><form id="lform" style="display:grid;gap:10px">
+    <label>your email<input type="email" id="lemail" required placeholder="you@example.com" style="min-height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#030605;color:var(--hi)"></label>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit">&gt; send me a login link</button><button type="button" id="lClose" style="border-color:var(--line);color:var(--dim)">close</button></div>
+    <p class="mute" id="lMsg" style="margin:0"></p>
+  </form></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const PF=[{k:'instagram',n:'Instagram',c:'#ff7fb0'},{k:'substack',n:'Substack',c:'#ff9a5c'},{k:'linkedin',n:'LinkedIn',c:'#6cb6ff'},{k:'youtube',n:'YouTube',c:'#ff6b6b'}];
+const DAY=864e5,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pieces=[],wishes=[],visitors=[],mine=[],sample=false,mode='connecting';const POS={};
+const pfOf=k=>PF.find(f=>f.k===k)||PF[0];
+
+/* ---------- maths ---------- */
+const age=p=>(Date.now()-p.at)/DAY;
+const spread=p=>PF.filter(f=>p.sh&&p.sh[f.k]).length;
+const mult=n=>n*(1+0.1*(n-1));
+const fmt=x=>'×'+(Math.round(x*10)/10);
+function stageOf(p){const a=age(p),s=spread(p);
+  if(a<3)return s>1?'blooming, seeds out':'fresh bloom';
+  if(s>=4)return'fully spread';
+  if(s===1&&a>14)return'wilted';
+  if(s===1)return'seed puff, waiting';
+  return'seeds flying';}
+const all=()=>sample?samplePieces():pieces;
+const live=()=>all().filter(p=>age(p)<=45).sort((a,b)=>a.at-b.at);
+function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
+function stats(){
+  const A=all(),r=A.filter(p=>age(p)<=30);
+  const prod=r.length,dist=r.reduce((t,p)=>t+spread(p),0);
+  const avg=prod?r.reduce((t,p)=>t+mult(spread(p)),0)/prod:0;
+  const weeks=new Set(A.map(p=>weekStart(p.at)));
+  let w=weekStart(Date.now());if(!weeks.has(w))w=weekStart(w-DAY);
+  let cur=0;while(weeks.has(w)){cur++;w=weekStart(w-DAY)}
+  let last=99;A.forEach(p=>PF.forEach(f=>{if(p.sh&&p.sh[f.k])last=Math.min(last,(Date.now()-p.sh[f.k])/DAY)}));
+  let h=prod?0.5*Math.min(1,prod/4)+0.5*Math.min(1,(avg-1)/3):0;
+  if(last>7)h*=0.6;
+  return{prod,dist,avg,cur,h,last,r};
+}
+
+/* ---------- game layer: everything is derived from the pieces ---------- */
+const LV=[[0,'SEEDLING'],[60,'SPROUT'],[160,'BLOOMER'],[320,'PUFFBALL'],[540,'WIND RIDER'],[820,'MEADOW KEEPER'],[1200,'STORM CALLER']];
+function xpEvents(){
+  const A=[...all()].sort((a,b)=>a.at-b.at),ev=[];let prev=null;
+  A.forEach(p=>{
+    ev.push({t:p.at,x:10,m:`planted “${p.title}”`});
+    if(prev&&p.at-prev>=10*DAY)ev.push({t:p.at,x:15,m:'comeback after a quiet spell'});
+    prev=p.at;
+    const sh=PF.filter(f=>f.k!==p.home&&p.sh&&p.sh[f.k]).map(f=>({f,t:p.sh[f.k]})).sort((a,b)=>a.t-b.t);
+    sh.forEach((s,i)=>{const n=i+2,fast=s.t-p.at<=2*DAY,x=Math.round(5*n*(fast?1.5:1));ev.push({t:s.t,x,m:`seeds to ${s.f.n}${fast?' · fast wind ×1.5':''}`})});
+    if(sh.length===3)ev.push({t:sh[2].t,x:25,m:`full spread: “${p.title}”`});
+    if(!sh.length&&age(p)>14)ev.push({t:p.at+14*DAY,x:-5,m:`seeds dropped: “${p.title}”`});
+  });
+  // weekly quests completed in past weeks
+  const wk=new Set(A.map(p=>weekStart(p.at)));
+  wk.forEach(w=>{if(w<weekStart(Date.now())&&quest(w).every(q=>q.done))ev.push({t:w+7*DAY-1,x:30,m:'weekly quest cleared'})});
+  return ev.sort((a,b)=>b.t-a.t);
+}
+function level(xp){let i=0;while(i+1<LV.length&&xp>=LV[i+1][0])i++;const nx=LV[i+1];return{i,name:LV[i][1],pct:nx?(xp-LV[i][0])/(nx[0]-LV[i][0])*100:100,next:nx?nx[0]:null}}
+function quest(w){
+  const A=all(),inW=t=>t>=w&&t<w+7*DAY,made=A.filter(p=>inW(p.at));
+  const plats=new Set();A.forEach(p=>PF.forEach(f=>{if(p.sh&&p.sh[f.k]&&inW(p.sh[f.k]))plats.add(f.k)}));
+  return[
+    {t:'plant 1 new piece',done:made.length>=1,v:`${Math.min(made.length,1)}/1`},
+    {t:'get one piece onto 3+ platforms',done:made.some(p=>spread(p)>=3),v:`${Math.max(0,...made.map(spread))}/3`},
+    {t:'show up on all 4 platforms',done:plats.size>=4,v:`${plats.size}/4`}];
+}
+function badges(st,xp){
+  const A=all(),r=st.r,anyFull=A.some(p=>spread(p)>=4);
+  const p30=new Set();r.forEach(p=>PF.forEach(f=>{if(p.sh&&p.sh[f.k])p30.add(f.k)}));
+  const wilted=r.filter(p=>spread(p)===1&&age(p)>14).length;
+  let gap=false;const s=[...A].sort((a,b)=>a.at-b.at);for(let i=1;i<s.length;i++)if(s[i].at-s[i-1].at>=10*DAY)gap=true;
+  const wc={};wishes.forEach(w=>wc[w.pieceId]=(wc[w.pieceId]||0)+1);
+  return[
+    ['FIRST SEED','plant your first piece',A.length>=1],
+    ['FULL SPREAD','one piece on all 4 platforms',anyFull],
+    ['CROSS-POLLINATOR','every platform in 30 days',p30.size>=4],
+    ['×3 CLUB','avg multiplier ×3+ (3+ pieces)',r.length>=3&&st.avg>=3],
+    ['NO WILT','30 days, 3+ pieces, none wilted',r.length>=3&&!wilted&&r.some(p=>age(p)>14)],
+    ['4-WEEK BLOOM','4 weeks in a row',st.cur>=4],
+    ['PROLIFIC','8 pieces in 30 days',r.length>=8],
+    ['COMEBACK','return after 10+ quiet days',gap],
+    ['WISHED UPON','5 wishes from visitors',wishes.length>=5],
+    ['STORM CALLER','reach the top level',xp>=LV[LV.length-1][0]]];
+}
+
+/* ---------- sample data (in memory only) ---------- */
+function samplePieces(){const n=Date.now(),d=x=>n-x*DAY,s=(...o)=>{const r={};o.forEach(([k,ago])=>r[k]=d(ago));return r};
+  return[
+  {id:'s1',title:'Studio tour, 2026 edition',kind:'Video',home:'youtube',at:d(1.2),sh:s(['instagram',.5])},
+  {id:'s2',title:'What 100 days of posting taught me',kind:'Essay',home:'substack',at:d(6),sh:s(['linkedin',5],['instagram',4.5],['youtube',2])},
+  {id:'s3',title:'5 hooks I keep reusing',kind:'Carousel',home:'instagram',at:d(9),sh:s(['linkedin',8])},
+  {id:'s4',title:'Rough cut: morning routine',kind:'Video',home:'youtube',at:d(12),sh:s()},
+  {id:'s5',title:'On saying no to brand deals',kind:'Essay',home:'substack',at:d(20),sh:s()},
+  {id:'s6',title:'Desk setup Q&A',kind:'Video',home:'youtube',at:d(26),sh:s(['instagram',25],['linkedin',24])},
+  {id:'s7',title:'Why I left X',kind:'Post',home:'linkedin',at:d(38),sh:s(['substack',37])}
+  ].map(p=>{p.sh[p.home]=p.at;return p});}
+
+/* ---------- field drawing ---------- */
+const svg=$('field');
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+
+function petals(cx,cy,r,s,n,c1,c2){let o='';
+  for(let i=0;i<n;i++)o+=`<ellipse cx="${cx}" cy="${cy-r*.55}" rx="${r*.17}" ry="${r*.55}" fill="${c1}" transform="rotate(${i*360/n} ${cx} ${cy})"/>`;
+  for(let i=0;i<Math.round(n*.7);i++)o+=`<ellipse cx="${cx}" cy="${cy-r*.33}" rx="${r*.14}" ry="${r*.36}" fill="${c2}" transform="rotate(${i*360/Math.round(n*.7)+9} ${cx} ${cy})"/>`;
+  return o+`<circle cx="${cx}" cy="${cy}" r="${r*.2}" fill="#f29a00"/>`;}
+function puff(cx,cy,r,s,kept){let o=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf3" opacity=".22"/><circle cx="${cx}" cy="${cy}" r="${r*.78}" fill="#fffdf3" opacity=".22"/>`;
+  const N=30;for(let i=0;i<N;i++){if((i*7)%N>=Math.round(N*kept))continue;const an=i/N*Math.PI*2,ex=cx+Math.cos(an)*r,ey=cy+Math.sin(an)*r;
+    o+=`<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#fffdf3" stroke-width="${.9*s}" opacity=".8"/><circle cx="${ex}" cy="${ey}" r="${3.2*s}" fill="#fffdf3"/>`}
+  return o+`<circle cx="${cx}" cy="${cy}" r="${r*.16}" fill="#c9b27a"/>`;}
+function head(hx,hy,s,a,sp){
+  if(a<3)return petals(hx,hy,30*s,s,22,'#ffc914','#ffe066');
+  if(sp===1&&a>14){let o=`<ellipse cx="${hx}" cy="${hy+4*s}" rx="${9*s}" ry="${12*s}" fill="#8a6a3e"/>`;
+    for(let i=0;i<7;i++){const dx=(i-3)*3.2*s;o+=`<path d="M${hx+dx} ${hy+10*s} q${dx*.5} ${8*s} ${dx*.8} ${16*s}" stroke="#7a5b33" stroke-width="${2*s}" fill="none" stroke-linecap="round"/>`}
+    return o;}
+  return puff(hx,hy,28*s,s,1-(sp-1)/3);}
+function sprout(x,y,s,pf,label){
+  const h=40*s;let o=`<path d="M${x} ${y} q${-4*s} ${-h/2} 0 ${-h}" stroke="#4f9d3a" stroke-width="${2.4*s}" fill="none"/><path d="M${x} ${y-2} q${-10*s} ${-3*s} ${-14*s} ${-14*s} q${8*s} ${2*s} ${14*s} ${12*s}" fill="#4f9d3a"/>`;
+  o+=petals(x,y-h,13*s,s,14,'#ffc914','#ffe066');
+  o+=`<circle cx="${x}" cy="${y-h}" r="${3.4*s}" fill="${pf.c}" stroke="#fffdf3" stroke-width="1"/>`;
+  if(label)o+=`<text x="${x}" y="${y+14*s}" text-anchor="middle" font-size="10" font-weight="600" font-family="IBM Plex Mono,monospace" fill="#fffdf3" style="paint-order:stroke;stroke:#0d1f10;stroke-width:3px">${esc(pf.n.toLowerCase())}</text>`;
+  return o;}
+function leaf(x,y,s,c,dir){return`<path d="M${x} ${y} q${dir*20*s} ${-4*s} ${dir*30*s} ${-30*s} q${-dir*4*s} ${10*s} ${-dir*12*s} ${8*s} q${dir*2*s} ${8*s} ${-dir*18*s} ${22*s}z" fill="${c}"/>`}
+
+function draw(){
+  const list=live(),st=stats(),W=Math.max(320,svg.clientWidth||800),H=Math.round(Math.max(340,Math.min(520,W*.48)));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  const h=list.length?st.h:.25,R=rng(11),G=H*.62;
+  let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix('#151a16','#10261a',h)}"/><stop offset=".85" stop-color="${mix('#3a3a2a','#3d5a24',h)}"/><stop offset="1" stop-color="${mix('#5a5030','#8a7a20',h)}"/></linearGradient>
+  <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe066" stop-opacity="${.25+h*.55}"/><stop offset="1" stop-color="#ffc914" stop-opacity="0"/></radialGradient></defs>`;
+  o+=`<rect width="${W}" height="${H}" fill="url(#sk)"/>`;
+  o+=`<circle cx="${W*.5}" cy="${G}" r="${Math.max(W,H)*.45}" fill="url(#sun)"/>`;
+  o+=`<circle cx="${W*.82}" cy="${H*.2}" r="${Math.min(W,H)*.06}" fill="#fff3b0" opacity="${.35+h*.5}"/>`;
+  // drifting seeds in sky
+  for(let i=0;i<Math.round(14+h*26);i++){const x=R()*W,y=R()*G*.9,sz=1.6+R()*2.2;o+=`<g opacity="${.35+R()*.5}"><line x1="${x}" y1="${y}" x2="${x+sz*1.4}" y2="${y+sz*3.2}" stroke="#fffdf3" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${sz}" fill="#fffdf3"/></g>`}
+  // back hill full of tiny dandelions
+  o+=`<path d="M0 ${G+H*.02} C ${W*.25} ${G-H*.06}, ${W*.55} ${G+H*.05}, ${W} ${G-H*.03} V ${H} H 0 Z" fill="${mix('#4a4a2e','#2f6b2a',h)}"/>`;
+  for(let i=0;i<Math.round(W/7);i++){const x=R()*W,y=G+H*.02+R()*H*.12,r=2+R()*2.6,yel=R()<.35+h*.5;
+    o+=yel?`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffc914" opacity="${.5+h*.4}"/>`:`<circle cx="${x}" cy="${y}" r="${r}" fill="#fffdf3" opacity=".55"/>`}
+  o+=`<path d="M0 ${G+H*.14} C ${W*.3} ${G+H*.08}, ${W*.6} ${G+H*.18}, ${W} ${G+H*.1} V ${H} H 0 Z" fill="${mix('#3c3a22','#3f8c2e',h)}"/>`;
+  for(let i=0;i<Math.round(W/24);i++){const x=R()*W,y=G+H*.16+R()*H*.18,r=2.5+R()*2.5;
+    o+=`<g opacity=".55"><line x1="${x}" y1="${y}" x2="${x}" y2="${y+r*2.4}" stroke="#2f6b2a" stroke-width="1.3"/>`+(R()<.4+h*.45?petals(x,y,r*1.6,1,12,'#ffc914','#ffe066'):`<circle cx="${x}" cy="${y}" r="${r}" fill="#fffdf3" opacity=".75"/>`)+'</g>'}
+  for(let i=0;i<Math.round(W/5);i++){const x=R()*W,y=H-R()*H*.16,l=6+R()*12;o+=`<path d="M${x} ${y} q${R()*4-2} ${-l/2} ${R()*6-3} ${-l}" stroke="${mix('#6a6038','#5fae45',h)}" stroke-width="1.6" fill="none"/>`}
+  const n=list.length,pad=Math.max(60,W*.08),wc={};wishes.forEach(w=>wc[w.pieceId]=(wc[w.pieceId]||0)+1);
+  const showLabels=false;
+  list.forEach((p,i)=>{
+    const r=rng(hash(p.id)),a=age(p),sp=spread(p);
+    const x=pad+(n===1?.5:(i/(n-1)))*(W-2*pad)+(r()-.5)*Math.min(36,(W-2*pad)/Math.max(n,1)*.35);
+    const y=H*.8+r()*H*.08,s=(.85+r()*.35)*(W<520?.75:1);
+    const op=a>30?Math.max(.2,1-(a-30)/15):1,wil=sp===1&&a>14;
+    let g=`<g class="fl" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.title)}, ${esc(stageOf(p))}" opacity="${op}"><title>${esc(p.title)} · ${esc(stageOf(p))} · ${fmt(mult(sp))}</title>`;
+    PF.filter(f=>p.sh&&p.sh[f.k]&&f.k!==p.home).forEach((f,j)=>{const dx=(j%2?1:-1)*(48+30*Math.floor(j/2))*s;g+=sprout(x+dx,y+4*s,s,f,showLabels)});
+    const hgt=(wil?95:150)*s,hx=wil?x+30*s:x+(r()-.5)*10*s,hy=wil?y-hgt*.72:y-hgt;POS[p.id]={hx,hy,s};
+    const sc=wil?'#7a7a3a':'#4f9d3a',lc=wil?'#7a7a3a':'#3f8c2e';
+    let stem=leaf(x,y,s,lc,-1)+leaf(x,y,s,lc,1);
+    stem+=wil?`<path d="M${x} ${y} Q${x+4*s} ${y-hgt} ${hx} ${hy}" stroke="${sc}" stroke-width="${3.2*s}" fill="none"/>`
+             :`<path d="M${x} ${y} Q${x-10*s} ${y-hgt/2} ${hx} ${hy}" stroke="${sc}" stroke-width="${3.2*s}" fill="none"/>`;
+    if(wil)for(let k=0;k<7;k++)g+=`<circle cx="${x+30*s+r()*34*s}" cy="${y+r()*5}" r="${2*s}" fill="#fffdf3" opacity=".7"/>`;
+    g+=`<g class="sway" style="animation-delay:${(-r()*5).toFixed(2)}s">${stem}${head(hx,hy,s,a,sp)}</g>`;
+    if(wc[p.id])g+=`<text x="${hx+24*s}" y="${hy-30*s}" font-size="${13*s}" font-weight="700" font-family="IBM Plex Mono,monospace" fill="#fff3b0">✦${wc[p.id]>1?wc[p.id]:''}</text>`;
+    g+=`<circle cx="${hx}" cy="${hy}" r="${34*s}" fill="transparent"/>`;
+    if(sp>1&&a>=3&&a<=30)for(let k=0;k<Math.min(5,sp+1);k++)g+=`<g class="drift" style="animation-delay:${(k*1.8+r()*2).toFixed(2)}s"><line x1="${hx}" y1="${hy}" x2="${hx+5}" y2="${hy-10}" stroke="#fffdf3" stroke-width="1"/><circle cx="${hx+5}" cy="${hy-11}" r="3" fill="#fffdf3"/></g>`;
+    o+=g+'</g>';
+  });
+  const V=[...visitors,...mine.filter(m=>!visitors.some(v=>v.id===m.id))].sort((a,b)=>b.at-a.at).slice(0,60);
+  V.forEach((v,i)=>{const r=rng(hash(v.id)),x=18+r()*(W-36),y=H*.9+r()*H*.08,s2=W<520?.8:1,own=mine.some(m=>m.id===v.id),hh=24*s2;
+    let g=`<g class="vf" data-v="${esc(v.id)}" tabindex="0" role="button" aria-label="${esc(v.name)}: ${esc(v.line||'')}"><title>${esc(v.name)}${v.line?': '+esc(v.line):''}</title>`;
+    g+=`<path d="M${x} ${y} q-3 ${-hh/2} 0 ${-hh}" stroke="#4f9d3a" stroke-width="1.6" fill="none"/>`+petals(x,y-hh,9*s2,s2,12,'#fffdf3','#ffffff');
+    g+=`<circle cx="${x}" cy="${y-hh}" r="${2.4*s2}" fill="${own?'#ff7fb0':'#ffc914'}"/>`;
+    if(i<10||own)g+=`<text x="${x}" y="${y-hh-12*s2}" text-anchor="middle" font-size="10" font-weight="600" font-family="IBM Plex Mono,monospace" fill="${own?'#ffb3d1':'#fffdf3'}" style="paint-order:stroke;stroke:#0d1f10;stroke-width:3px">${esc(v.name.toLowerCase())}</text>`;
+    g+=`<circle cx="${x}" cy="${y-hh}" r="16" fill="transparent"/></g>`;o+=g});
+  svg.innerHTML=o;
+  $('empty').style.display=!n&&!sample?'grid':'none';
+  $('sampleNote').style.display=sample?'block':'none';
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+
+/* ---------- panels ---------- */
+function chips(p,interactive){return PF.map(f=>{const on=p.sh&&p.sh[f.k],home=f.k===p.home;
+  return`<button class="chip${on?' on':''}" style="--pc:${f.c}" data-p="${esc(p.id)}" data-k="${f.k}" ${!interactive||home?'disabled':''} aria-pressed="${on?'true':'false'}" title="${home?'first posted here':on?'tap to undo':'tap once posted'}">${esc(f.n.toLowerCase())}</button>`}).join('')}
+const dstr=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+let lastLv=null;
+function render(){
+  const list=live(),st=stats();
+  $('sProd').textContent=st.prod;$('sDist').textContent=st.dist;$('sMult').textContent=st.prod?fmt(st.avg):'–';$('sStreak').textContent=st.cur+'w';
+  const waiting=list.filter(p=>age(p)<=14&&spread(p)<4);
+  $('status').textContent=mode==='connecting'?'connecting':!list.length?'field empty':st.h>.7?'field thriving':st.h<.3?'getting quiet':waiting.length?'seeds waiting':'growing';
+  if($('blowCt'))$('blowCt').textContent=wishes.length?`${wishes.length*18} seeds blown by visitors`:'';
+  // game
+  const ev=xpEvents(),xp=Math.max(0,ev.reduce((t,e)=>t+e.x,0)),lv=level(xp);
+  $('lvName').textContent=`LV${lv.i+1} · ${lv.name}`;$('lvXp').textContent=lv.next?`${xp} / ${lv.next} xp`:`${xp} xp · max level`;$('lvBar').style.width=lv.pct+'%';
+  if(lastLv!==null&&lv.i>lastLv&&!sample)toast(`LEVEL UP → ${lv.name}`);
+  if(!sample)lastLv=lv.i;
+  $('xplog').innerHTML=ev.length?ev.slice(0,40).map(e=>`<div><span>${esc(dstr(e.t))} ${esc(e.m)}</span><span class="${e.x<0?'minus':'plus'}">${e.x>0?'+':''}${e.x}</span></div>`).join(''):'<p class="mute">&gt; no xp yet. plant something.</p>';
+  const w=weekStart(Date.now()),q=quest(w);
+  $('qWeek').textContent='week of '+dstr(w);
+  $('quest').innerHTML=q.map(x=>`<div class="q${x.done?' done':''}"><span class="ck">${x.done?'[x]':'[ ]'}</span><span>${esc(x.t)}</span><em>${x.v}</em></div>`).join('')+`<p class="mute" style="margin:8px 0 0">${q.every(x=>x.done)?'quest cleared. +30 xp lands when the week closes.':'clear all three by Sunday for +30 xp.'}</p>`;
+  const b=badges(st,xp);
+  $('bCount').textContent=`${b.filter(x=>x[2]).length}/${b.length} unlocked`;
+  $('badges').innerHTML=b.map(([n,d,g])=>`<div class="bdg${g?' got':''}"><b>${g?'★ ':'☆ '}${esc(n)}</b>${esc(d)}</div>`).join('');
+  // lists
+  if($('nudges'))$('nudges').innerHTML=waiting.length?waiting.sort((a,b)=>age(b)-age(a)).map(p=>{const left=Math.max(0,Math.ceil(14-age(p)));
+    return`<div class="nudge"><div class="top"><strong>${esc(p.title)}</strong><span class="left">${spread(p)===1?`wilts in ${left}d`:fmt(mult(spread(p)))+' so far'}</span></div><div class="chips">${chips(p,!sample)}</div></div>`}).join('')
+    :`<p class="mute">&gt; ${list.length?'nothing waiting. every recent piece is out in the world.':'plant a piece and it waits here until it reaches all 4 platforms.'}</p>`;
+  if($('rows'))$('rows').innerHTML=[...list].reverse().map(p=>`<tr><td><strong>${esc(p.title)}</strong><br><span class="mute">${esc(p.kind.toLowerCase())} · ${esc(dstr(p.at))}</span></td><td><div class="chips">${chips(p,!sample)}</div></td><td class="stage">${esc(stageOf(p))}</td><td class="m">${fmt(mult(spread(p)))}</td><td>${sample?'':`<button class="del" data-del="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">remove</button>`}</td></tr>`).join('')||`<tr><td colspan="5" class="mute">&gt; no pieces yet.</td></tr>`;
+  const ws=[...wishes].sort((a,b)=>b.at-a.at).slice(0,30);
+  if($('wall'))$('wall').innerHTML=ws.length?ws.map(w=>`<div class="wish"><p>${w.note?esc(w.note):'<span class="mute">(a silent wish)</span>'}</p><span class="mute">on “${esc(w.pieceTitle||'a flower')}” · ${esc(dstr(w.at))}</span></div>`).join(''):'<p class="mute">no wishes yet. tap a dandelion and be the first.</p>';
+  $('mode').textContent=mode==='db'?(isOwner?'synced · signed in as the gardener.':'synced · a living field. plant your seed above.'):mode==='local'?'local preview · fill in config.js to connect your database.':'syncing…';
+  $('plantBtn').style.display=(isOwner||mode==='local')?'':'none';$('ownerBtn').textContent=isOwner?'sign out':'gardener login';
+  draw();
+}
+
+/* ---------- storage ---------- */
+const CFG=window.SEEDFIELD||{};let sb=null,isOwner=false;
+const configured=CFG.url&&CFG.anonKey&&!/YOUR/.test(CFG.url+CFG.anonKey)&&window.supabase;
+const canEdit=()=>!sample&&(isOwner||mode==='local');
+const LK='seedfield.v1';
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');pieces=d.pieces||[];wishes=d.wishes||[];visitors=d.visitors||[]}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({pieces,wishes,visitors}))}catch(e){}}
+function loadMine(){try{mine=JSON.parse(localStorage.getItem('seedfield.mine')||'[]')}catch(e){mine=[]}}
+function saveMine(){try{localStorage.setItem('seedfield.mine',JSON.stringify(mine))}catch(e){}}
+async function pull(){
+  const [a,b,c]=await Promise.all([sb.from('pieces').select('*'),sb.from('wishes').select('id,piece_id,at').order('at',{ascending:false}).limit(5000),sb.from('visitors').select('id,name,line,at').order('at',{ascending:false}).limit(200)]);
+  if(!a.error)pieces=a.data.map(r=>({...r,at:+r.at,sh:r.sh||{}}));
+  if(!b.error)wishes=b.data.map(r=>({id:r.id,pieceId:r.piece_id,at:+r.at}));
+  if(!c.error)visitors=c.data.map(r=>({...r,at:+r.at}));
+  render()}
+async function putPiece(p){if(mode==='db'){const{error}=await sb.from('pieces').upsert({id:p.id,title:p.title,kind:p.kind,home:p.home,at:p.at,sh:p.sh});if(error)throw error;await pull()}else{const i=pieces.findIndex(x=>x.id===p.id);i<0?pieces.push(p):pieces[i]=p;saveLocal();render()}}
+async function delPiece(id){if(mode==='db'){const{error}=await sb.from('pieces').delete().eq('id',id);if(error)throw error;await pull()}else{pieces=pieces.filter(p=>p.id!==id);saveLocal();render()}}
+async function putWish(w){if(mode==='db'){const{error}=await sb.from('wishes').insert({id:w.id,piece_id:w.pieceId,piece_title:w.pieceTitle,note:w.note||null,at:w.at});if(error)throw error;await pull()}else{wishes.push(w);saveLocal();render()}}
+async function putVisitor(v){mine.push(v);saveMine();render();if(mode==='db'){const{error}=await sb.from('visitors').insert({id:v.id,name:v.name,line:v.line||null,at:v.at});if(!error)await pull()}else{visitors.push(v);saveLocal()}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3000)}
+const fail=e=>toast(/perm|denied|forbid|policy|rls|401|403/i.test(String(e&&(e.message||e.code)||e))?'only the field’s owner can change pieces':'could not save, try again');
+
+/* ---------- form ---------- */
+$('phome').innerHTML=PF.map(f=>`<option value="${f.k}">${esc(f.n)}</option>`).join('');
+function extras(){const h=$('phome').value;$('pextra').innerHTML=PF.filter(f=>f.k!==h).map(f=>`<label><input type="checkbox" id="x_${f.k}" value="${f.k}">${esc(f.n)}</label>`).join('')}
+extras();$('phome').addEventListener('change',extras);
+$('pform').addEventListener('submit',async e=>{e.preventDefault();
+  const title=$('ptitle').value.trim();if(!title)return;
+  const now=Date.now(),home=$('phome').value,sh={[home]:now};
+  document.querySelectorAll('#pextra input:checked').forEach(c=>sh[c.value]=now);
+  const p={id:uid(),title,kind:$('pkind').value,home,at:now,sh};
+  sample=false;
+  try{await putPiece(p);$('pform').reset();extras();toast('> planted. +10 xp');closePlant();render()}catch(err){fail(err)}
+});
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('.chip[data-k]');
+  if(c&&!c.disabled&&!sample){const p=pieces.find(x=>x.id===c.dataset.p);if(!p)return;const q=JSON.parse(JSON.stringify(p));q.sh=q.sh||{};
+    if(q.sh[c.dataset.k])delete q.sh[c.dataset.k];else q.sh[c.dataset.k]=Date.now();
+    try{await putPiece(q);if(cur&&cur.id===q.id){cur=q;$('dChips').innerHTML=chips(q,canEdit());$('dMeta').textContent=`${q.kind.toLowerCase()} · ${stageOf(q)} · ${fmt(mult(spread(q)))}`}if(q.sh[c.dataset.k])toast(`seeds flying to ${pfOf(c.dataset.k).n.toLowerCase()} · now ${fmt(mult(spread(q)))}`)}catch(err){fail(err)}return}
+  const d=e.target.closest('[data-del]');
+  if(d){const p=pieces.find(x=>x.id===d.dataset.del);if(!p)return;
+    if(d.dataset.sure){try{await delPiece(p.id);closeDlg()}catch(err){fail(err)}}else{d.dataset.sure=1;d.textContent='sure?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='remove'}},3000)}}
+});
+$('sampleOn').addEventListener('click',()=>{sample=true;render()});
+const openPlant=()=>{$('pdlg').classList.add('open');$('formMsg').textContent='';$('ptitle').focus()},closePlant=()=>$('pdlg').classList.remove('open');
+$('plantBtn').addEventListener('click',openPlant);$('emptyPlant').addEventListener('click',openPlant);$('pClose').addEventListener('click',e=>{e.preventDefault();closePlant()});
+$('pdlg').addEventListener('click',e=>{if(e.target.id==='pdlg')closePlant()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closePlant()});
+
+/* ---------- blow seeds ---------- */
+function burst(id){const P=POS[id];if(!P)return;const ns='http://www.w3.org/2000/svg',calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(let i=0;i<18;i++){const g=document.createElementNS(ns,'g');g.innerHTML=`<line x1="0" y1="0" x2="4" y2="-9" stroke="#fffdf3" stroke-width="1"/><circle cx="4" cy="-10" r="2.6" fill="#fffdf3"/>`;
+    g.setAttribute('transform',`translate(${P.hx} ${P.hy})`);svg.appendChild(g);
+    const dx=80+Math.random()*260,dy=-(60+Math.random()*220),rot=(Math.random()*60-30);
+    if(calm||!g.animate){setTimeout(()=>g.remove(),400);continue}
+    g.animate([{transform:`translate(${P.hx}px,${P.hy}px)`,opacity:1},{transform:`translate(${P.hx+dx*.5}px,${P.hy+dy*.6}px) rotate(${rot}deg)`,opacity:.9,offset:.5},{transform:`translate(${P.hx+dx}px,${P.hy+dy}px) rotate(${rot*2}deg)`,opacity:0}],{duration:2200+Math.random()*1600,easing:'ease-out',delay:i*40}).onfinish=()=>g.remove()}}
+/* ---------- wish dialog ---------- */
+let cur=null;
+function openDlg(id){const p=live().find(x=>x.id===id);if(!p)return;cur=p;
+  $('dTitle').textContent=p.title.toUpperCase();$('dMeta').textContent=`${p.kind.toLowerCase()} · ${stageOf(p)} · ${fmt(mult(spread(p)))}`;
+  $('dChips').innerHTML=chips(p,canEdit());$('dHint').textContent=canEdit()?'posted it somewhere new? tap that platform.':'';$('dDel').dataset.del=p.id;$('dDel').style.display=canEdit()?'':'none';$('wnote').value='';$('dlg').classList.add('open');$('wnote').focus()}
+function closeDlg(){$('dlg').classList.remove('open');cur=null}
+svg.addEventListener('click',e=>{const g=e.target.closest('.fl');if(g)openDlg(g.dataset.id)});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.fl');if(g){e.preventDefault();openDlg(g.dataset.id)}}});
+$('dClose').addEventListener('click',closeDlg);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+$('wGo').addEventListener('click',async()=>{if(!cur)return;
+  if(sample){const id=cur.id;closeDlg();burst(id);toast('✦ seeds on the wind (sample)');return}
+  const w={id:uid(),pieceId:cur.id,pieceTitle:cur.title,note:$('wnote').value.trim().slice(0,140),at:Date.now()};
+  const id=cur.id;closeDlg();burst(id);toast('✦ seeds on the wind');try{await putWish(w)}catch(err){wishes.push(w);render()}});
+
+/* ---------- page seeds ---------- */
+{const S=$('seeds');S.innerHTML=Array.from({length:16},(_,i)=>`<i style="left:${(i*61)%100}%;--dx:${(i%2?1:-1)*(60+i*9)}px;animation-duration:${14+(i*7)%12}s;animation-delay:${-(i*3.1)%20}s;transform:scale(${.6+(i%4)*.2})"></i>`).join('')}
+/* ---------- visitor seeds ---------- */
+$('vform').addEventListener('submit',e=>{e.preventDefault();const name=$('vname').value.trim().slice(0,20);if(!name)return;
+  const v={id:uid(),name,line:$('vline').value.trim().slice(0,70),at:Date.now()};
+  putVisitor(v);$('vform').reset();$('vMsg').textContent=`> ${name}'s flower is growing at the front of the field. it's the pink one.`;
+  $('field').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})});
+svg.addEventListener('click',e=>{const g=e.target.closest('.vf');if(!g)return;const v=[...visitors,...mine].find(x=>x.id===g.dataset.v);if(v)toast(`${v.name}${v.line?': '+v.line:''}`)});
+/* ---------- gardener login ---------- */
+$('ownerBtn').addEventListener('click',async()=>{if(isOwner&&sb){await sb.auth.signOut();return}
+  if(!sb){toast('connect config.js first');return}$('ldlg').classList.add('open');$('lMsg').textContent='';$('lemail').focus()});
+$('lClose').addEventListener('click',()=>$('ldlg').classList.remove('open'));
+$('ldlg').addEventListener('click',e=>{if(e.target.id==='ldlg')$('ldlg').classList.remove('open')});
+$('lform').addEventListener('submit',async e=>{e.preventDefault();$('lMsg').textContent='sending…';
+  const{error}=await sb.auth.signInWithOtp({email:$('lemail').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+  $('lMsg').textContent=error?'could not send: '+error.message:'> check your inbox and tap the link.'});
+function setSession(ss){const em=ss?.user?.email||'';isOwner=!!em&&em.toLowerCase()===String(CFG.ownerEmail||'').toLowerCase();render()}
+/* ---------- boot ---------- */
+loadMine();
+if(configured){
+  sb=window.supabase.createClient(CFG.url,CFG.anonKey);mode='db';render();
+  sb.auth.getSession().then(({data})=>setSession(data.session));
+  sb.auth.onAuthStateChange((_e,ss)=>setSession(ss));
+  pull().catch(()=>toast('could not reach the field, refresh to try again'));
+  setInterval(()=>{if(!document.hidden)pull().catch(()=>{})},45000);
+}else{mode='local';loadLocal();render()}
+}
+</script>
+
+</body>
+</html>
